@@ -107,6 +107,36 @@ require('vscode').setup({ style = 'dark' })
 vim.cmd.colorscheme('vscode')
 
 --=========================================================================================================
+-- Mason: installs the LSP servers and the tree-sitter CLI into ~/.local/share/nvim/mason and puts its
+-- bin dir on PATH. Set up before Treesitter, which needs that CLI to build parsers.
+-----------------------------------------------------------------------------------------------------------
+require("mason").setup()
+
+-- Anything missing is installed in the background at startup (:Mason shows progress).
+-- System prerequisites: unzip, a C compiler, python3-venv (basedpyright), go (gopls).
+local mason_tools = {
+  'tree-sitter-cli',
+  'basedpyright',
+  'ruff',
+  'lua-language-server',
+  'typescript-language-server',
+  'rust-analyzer',
+}
+if vim.fn.executable('go') == 1 then
+  table.insert(mason_tools, 'gopls') -- built with `go install`, so it needs Go itself
+end
+local registry = require('mason-registry')
+registry.refresh(function()
+  for _, name in ipairs(mason_tools) do
+    local ok, pkg = pcall(registry.get_package, name)
+    if ok and not pkg:is_installed() and not pkg:is_installing() then
+      pkg:install()
+    end
+  end
+end)
+-----------------------------------------------------------------------------------------------------------
+
+--=========================================================================================================
 -- Treesitter: syntax highlighting (parsers are built with the tree-sitter CLI from Mason)
 -----------------------------------------------------------------------------------------------------------
 require('nvim-treesitter').install({
@@ -120,8 +150,6 @@ vim.api.nvim_create_autocmd('FileType', {
   end,
 })
 -----------------------------------------------------------------------------------------------------------
-
-require("mason").setup()
 
 require('no-neck-pain').setup({
   width = 140,
